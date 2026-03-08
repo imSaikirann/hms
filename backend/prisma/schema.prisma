@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+
+  patient Patient?
+  doctor  Doctor?
+}
+
+model Patient {
+  id        String   @id @default(uuid())
+  name      String
+  userId    String   @unique
+  age       Int
+  gender    String
+  phone     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  bedId String? @unique
+  bed   Bed? @relation(fields: [bedId], references: [id])
+
+  appointments  Appointment[]
+  medicalRecord MedicalRecord[]
+  scans         ScanReport[]
+}
+
+model Doctor {
+  id        String @id @default(uuid())
+  userId    String @unique
+  specialty String?
+
+  user User @relation(fields: [userId], references: [id])
+
+  appointments Appointment[]
+}
+
+model Appointment {
+  id        String   @id @default(uuid())
+  patientId String
+  doctorId  String
+  date      DateTime
+  status    String
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  doctor  Doctor  @relation(fields: [doctorId], references: [id])
+}
+
+model MedicalRecord {
+  id        String   @id @default(uuid())
+  patientId String
+  diagnosis String
+  medicine  String
+  notes     String
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+}
+
+model Ward {
+  id   String @id @default(uuid())
+  name String
+
+  beds Bed[]
+}
+
+model Bed {
+  id       String @id @default(uuid())
+  number   Int
+  status   BedStatus
+  wardId   String
+
+  ward Ward @relation(fields: [wardId], references: [id])
+
+  patient Patient?
+}
+
+model ScanReport {
+  id        String   @id @default(uuid())
+  patientId String
+  title     String
+  fileUrl   String
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  PATIENT
+}
+
+enum BedStatus {
+  VACANT
+  OCCUPIED
+}
